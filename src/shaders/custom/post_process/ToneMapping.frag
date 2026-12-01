@@ -75,8 +75,14 @@ void main() {
         // bg*(1-a) + a*a*C. The error vanishes at a=0 and a=1 and peaks near
         // a=0.5, which is why it reads as translucent things being muddy rather
         // than as anything obviously broken.
+        //
+        // The division is skipped below half an 8-bit step of alpha, where the
+        // colour cannot show in either output. Such alphas come from the blurred
+        // outline's tail and from the edges of antialiased lines. Where mediump
+        // float has 16 bits, 1/alpha overflows below 1.5e-5, and the Inf and NaN
+        // it gives come out as isolated red or black pixels.
         vec3 src = hdrColor.rgb;
-        if (alpha > 0.0)
+        if (alpha > 0.5 / 255.0)
             src = src / alpha;
 
         vec3 mapped;
