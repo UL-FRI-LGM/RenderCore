@@ -82,22 +82,24 @@ export const ShaderSnippets = Object.freeze({
 `,
 
     // Declares texelAtIndex(s, idx), the texel of element idx of a data texture filled row by row,
-    // and fetchAtIndex(s, idx), its value, for sampler2D and isampler2D; highp, as data textures
-    // hold 32-bit values. Tests no flag.
+    // and fetchAtIndex(s, idx), its value, for sampler2D, and itexelAtIndex and ifetchAtIndex for
+    // isampler2D; highp, as data textures hold 32-bit values. Tests no flag. The integer versions
+    // have names of their own: ANGLE's Direct3D 11 backend leaves samplers out of the names of HLSL
+    // functions, so overloads that differ only in the sampler type do not compile there.
     texel_index_decl: `
 highp ivec2 texelAtIndex(highp sampler2D s, highp int idx) {
     int tsx = textureSize(s, 0).x;
     return ivec2(idx % tsx, idx / tsx);
 }
-highp ivec2 texelAtIndex(highp isampler2D s, highp int idx) {
+highp ivec2 itexelAtIndex(highp isampler2D s, highp int idx) {
     int tsx = textureSize(s, 0).x;
     return ivec2(idx % tsx, idx / tsx);
 }
 highp vec4 fetchAtIndex(highp sampler2D s, highp int idx) {
     return texelFetch(s, texelAtIndex(s, idx), 0);
 }
-highp ivec4 fetchAtIndex(highp isampler2D s, highp int idx) {
-    return texelFetch(s, texelAtIndex(s, idx), 0);
+highp ivec4 ifetchAtIndex(highp isampler2D s, highp int idx) {
+    return texelFetch(s, itexelAtIndex(s, idx), 0);
 }
 `,
 
