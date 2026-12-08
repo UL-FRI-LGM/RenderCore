@@ -179,8 +179,8 @@ const SNIPPET_SETUPS = {
     pick_vert_stmt:     { decls: ["pick_vert_decl"], main: "int iID = gl_InstanceID;" },
     pick_frag_stmt:     { decls: ["pick_frag_decl"] },
     texel_index_decl:   { glsl: "struct Data { sampler2D points; };\nuniform Data data;\nuniform highp isampler2D tables;",
-                          main: "ivec2 a = texelAtIndex(data.points, 7) + texelAtIndex(tables, 7);\n" +
-                                "vec4 b = fetchAtIndex(data.points, 7);\nivec4 c = fetchAtIndex(tables, 7);" },
+                          main: "ivec2 a = texelAtIndex(data.points, 7) + itexelAtIndex(tables, 7);\n" +
+                                "vec4 b = fetchAtIndex(data.points, 7);\nivec4 c = ifetchAtIndex(tables, 7);" },
     clipping_decl:      { main: "#if (CLIPPING_PLANES)\nbool c = clippedByPlanes(vec3(1.0));\n#fi" },
     projection_decl:    { glsl: "uniform mat4 PMat;", main: "bool o = isOrthographic(PMat);" },
     light_falloff_decl: { main: "vec3 k = vec3(1.0, 0.01, 0.0001), p = vec3(0.0), l = vec3(1.0);\n" +

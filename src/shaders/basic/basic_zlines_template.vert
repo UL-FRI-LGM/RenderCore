@@ -87,11 +87,11 @@ void main()
     int   k    = gl_VertexID >> 1;
     float side = ((gl_VertexID & 1) == 0) ? -1.0 : 1.0;
 
-    ivec4 sa = fetchAtIndex(material.instanceData1, u_SegBase + 2 * seg);
-    ivec4 sb = fetchAtIndex(material.instanceData1, u_SegBase + 2 * seg + 1);
+    ivec4 sa = ifetchAtIndex(material.instanceData1, u_SegBase + 2 * seg);
+    ivec4 sb = ifetchAtIndex(material.instanceData1, u_SegBase + 2 * seg + 1);
     int   i0 = sa.x, i1 = sa.y;
     float L  = intBitsToFloat(sa.z);
-    ivec4 st = fetchAtIndex(material.instanceData1, 1 + sa.w);
+    ivec4 st = ifetchAtIndex(material.instanceData1, 1 + sa.w);
 
     uint c = uint(st.z);
     v_color = vec4(float((c >> 24) & 0xffu), float((c >> 16) & 0xffu),
