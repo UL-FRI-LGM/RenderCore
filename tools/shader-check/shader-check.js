@@ -313,6 +313,9 @@ async function main() {
     if (!gl) throw new Error("no WebGL2 context");
 
     const builder = new RC.ShaderBuilder();
+    // The source fetchShader() returns: the built tree, sampler-only structs padded when
+    // ShaderBuilder.sPadSamplerStructs is on.
+    const pad = (src) => RC.ShaderBuilder.sPadSamplerStructs ? RC.ShaderBuilder.padSamplerStructs(src) : src;
     const srcCache = new Map();
     const getSrc = async (path) => {
         if (!srcCache.has(path)) srcCache.set(path, await fetchText(new URL("src/shaders/" + path, rcBase)));
@@ -422,8 +425,8 @@ async function main() {
 
                 let vs, fs;
                 try {
-                    vs = builder._templatesCache[vName].tree.build(flags.slice(), values);
-                    fs = builder._templatesCache[fName].tree.build(flags.slice(), values);
+                    vs = pad(builder._templatesCache[vName].tree.build(flags.slice(), values));
+                    fs = pad(builder._templatesCache[fName].tree.build(flags.slice(), values));
                 } catch (e) {
                     report({ stage: "build", log: String(e) });
                     continue;
@@ -455,8 +458,8 @@ async function main() {
                 const rec = { program: name, setup: label + ", " + modeName[mode], flags, lights: s };
                 let vs, fs;
                 try {
-                    vs = vTree.tree.build([...flags, ...L.flags], values);
-                    fs = fTree.tree.build([...flags, ...L.flags], values);
+                    vs = pad(vTree.tree.build([...flags, ...L.flags], values));
+                    fs = pad(fTree.tree.build([...flags, ...L.flags], values));
                 } catch (e) {
                     res.failures.push({ ...rec, stage: "build", log: String(e) });
                     continue;

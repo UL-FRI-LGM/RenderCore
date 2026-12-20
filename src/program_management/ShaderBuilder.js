@@ -27,6 +27,15 @@ let templateParsed = false;
  * line it cannot parse does.
  */
 export class ShaderBuilder {
+	/**
+	 * WORKAROUND for https://issues.chromium.org/issues/598267230 in ANGLE's Vulkan backend,
+	 * which Chrome also uses for SwiftShader: fetchShader() pads every struct of samplers only
+	 * with an unused float, see padSamplerStructs(). Remove once a Chrome with the fix has been
+	 * stable for a year. Set to false before the first shader is built to check whether a
+	 * browser still has the bug; built shaders are cached.
+	 */
+	static sPadSamplerStructs = true;
+
 	constructor() {
 		this._LOGTAG = "ShaderBuilder: ";
 
@@ -213,7 +222,8 @@ export class ShaderBuilder {
 			else {
 				try {
 					// Try to build the shader
-					var shader = shaderTemplate.tree.build(flags, values)
+					var shader = shaderTemplate.tree.build(flags, values);
+					if (ShaderBuilder.sPadSamplerStructs) shader = ShaderBuilder.padSamplerStructs(shader);
 
 					// Dump the shader a set of flags actually produced. Set
 					// window.__RC_SHADERDBG to a substring of the template name.
@@ -270,6 +280,23 @@ export class ShaderBuilder {
 	static snippet (name) {
 		return Object.hasOwn(ShaderSnippets, name) ? ShaderSnippets[name] : userSnippets.get(name);
 	}
+
+	/**
+	 * Returns `source` with the member `highp float _sbUnused;` added to every struct whose
+	 * members are all samplers, a workaround for https://issues.chromium.org/issues/598267230
+	 * in ANGLE's Vulkan backend, which Chrome also uses for SwiftShader. The member is added for
+	 * every backend and is never read. Structs with a data member are left as they are, and a
+	 * struct of samplers cannot be a member of a uniform block, so no uniform block changes.
+	 */
+	static padSamplerStructs (source) {
+		return source.replace(ShaderBuilder.structRegex, (whole, head, body) => {
+			const members = body.split(";").map(m => m.trim()).filter(m => m.length > 0);
+			if (members.length === 0 || !members.every(m => ShaderBuilder.samplerMemberRegex.test(m))) {
+				return whole;
+			}
+			return head + body + "highp float _sbUnused;\n}";
+		});
+	}
 };
 
 
@@ -292,6 +319,12 @@ ShaderBuilder.includeLineRegex = /^#include\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i;
 
 // Matches a snippet name: an identifier ending in _decl or _stmt
 ShaderBuilder.snippetNameRegex = /^[A-Za-z_][A-Za-z0-9_]*_(?:decl|stmt)$/;
+
+// Matches a struct declaration; the text up to and including "{" in group 1, the members in group 2
+ShaderBuilder.structRegex = /(\bstruct\s+[A-Za-z_][A-Za-z0-9_]*\s*\{)([^{}]*)\}/g;
+
+// Matches a struct member of a sampler type, with or without a precision qualifier
+ShaderBuilder.samplerMemberRegex = /^(?:(?:lowp|mediump|highp)\s+)?[iu]?sampler[A-Za-z0-9]*\s/;
 
 // Matches #for and #if commands
 ShaderBuilder.nodeStartRegex = /#for.*|#if.*/i;

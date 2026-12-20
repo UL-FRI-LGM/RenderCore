@@ -227,5 +227,34 @@ check("#include is a builder command", ShaderBuilder.commandRegex.test("#include
     check("the late snippet is not added", ShaderBuilder.snippet("t_late_decl") === undefined);
 }
 
+// --- padding of sampler-only structs ---------------------------------------------------------
+
+{
+    const pad = ShaderBuilder.padSamplerStructs;
+    const one = "struct Material {\nsampler2D texture0;\n};\nuniform Material material;";
+    check("a struct of one sampler gets the member", pad(one) ===
+          "struct Material {\nsampler2D texture0;\nhighp float _sbUnused;\n};\nuniform Material material;", pad(one));
+    const many = "struct S { highp usampler2D a; isampler2D b; sampler2D c[2]; };";
+    check("a struct of samplers with precisions and arrays gets the member", pad(many).includes("highp float _sbUnused;"), pad(many));
+    const mixed = "struct Material {\nvec3 diffuse;\nsampler2D texture0;\n};";
+    check("a struct with a data member is unchanged", pad(mixed) === mixed, pad(mixed));
+    const two = "struct A { sampler2D t; };\nstruct B { float f; };\nstruct C { samplerCube c; };";
+    check("each sampler-only struct of a source gets the member, others not",
+          (pad(two).match(/_sbUnused/g) || []).length === 2 && pad(two).includes("struct B { float f; }"), pad(two));
+    // The members are those of the built source: a flag decides whether the struct is padded.
+    const sb = new ShaderBuilder();
+    sb.buildTemplateTree("pad_fetch", "struct M {\n#if (TEX)\nsampler2D t;\n#else\nfloat f;\n#fi\n};\nuniform M m;");
+    const withTex = sb.fetchShader("pad_fetch", ["TEX"], {}) || "", without = sb.fetchShader("pad_fetch", [], {}) || "";
+    check("fetchShader() pads the struct when the flags leave only samplers in it",
+          withTex.includes("_sbUnused") && !without.includes("_sbUnused"), withTex + "\n--\n" + without);
+    // The switch is read when a shader is built; a built shader is cached, so a new template is used.
+    check("the padding is on by default", ShaderBuilder.sPadSamplerStructs === true);
+    ShaderBuilder.sPadSamplerStructs = false;
+    sb.buildTemplateTree("pad_off", "struct M {\nsampler2D t;\n};\nuniform M m;");
+    const off = sb.fetchShader("pad_off", [], {}) || "";
+    ShaderBuilder.sPadSamplerStructs = true;
+    check("fetchShader() does not pad when sPadSamplerStructs is off", off.includes("sampler2D t;") && !off.includes("_sbUnused"), off);
+}
+
 console.log(`${passed + failed} checks, ${failed} failed`);
 process.exit(failed ? 1 : 0);
